@@ -1,0 +1,63 @@
+{
+    "pregunta": "¿Vive en Fondo de Bikini?",
+    "si": {
+        "pregunta": "¿Trabaja en el Crustáceo Cascarudo?",
+        "si": {
+            "pregunta": "es amarillo?",
+            "si": {
+                "personaje": ""
+            },
+            "no": {
+                "personaje": "Bob Esponja"
+            }
+        },
+        "no": {
+            "pregunta": "¿Es una ardilla?",
+            "si": {
+                "personaje": "Arenita"
+            },
+            "no": {
+                "pregunta": "¿Vive bajo una roca?",
+                "si": {
+                    "personaje": "Patricio"
+                },
+                "no": {
+                    "pregunta": "¿Es una computadora?",
+                    "si": {
+                        "personaje": "Karen"
+                    },
+                    "no": {
+                        "pregunta": "¿Es muy pequeño?",
+                        "si": {
+                            "personaje": "Plankton"
+                        },
+                        "no": {
+                            "pregunta": "¿Es un villano?",
+                            "si": {
+                                "personaje": "Man Ray"
+                            },
+                            "no": {
+                                "pregunta": "Es el heroe de Bob Esponja",
+                                "si": {
+                                    "personaje": "Sirenoman"
+                                },
+                                "no": {
+                                    "personaje": "Calamardo"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "no": {
+        "pregunta": "",
+        "si": {
+            "personaje": "No pertenece al universo de Bob Esponja"
+        },
+        "no": {
+            "personaje": ""
+        }
+    }
+}

@@ -1,0 +1,45 @@
+{
+    "Bob Esponja": {
+        "vive_fondo_bikini": "s\u00ed",
+        "animal_marino": "s\u00ed",
+        "color_amarillo": "s\u00ed",
+        "trabaja_crustaceo": "s\u00ed",
+        "vive_pina": "s\u00ed"
+    },
+    "Patricio": {
+        "vive_fondo_bikini": "s\u00ed",
+        "animal_marino": "s\u00ed",
+        "color_amarillo": "no",
+        "es_rosa": "s\u00ed",
+        "es_torpe": "s\u00ed"
+    },
+    "Calamardo": {
+        "vive_fondo_bikini": "s\u00ed",
+        "animal_marino": "s\u00ed",
+        "color_amarillo": "no",
+        "es_rosa": "no",
+        "trabaja_crustaceo": "s\u00ed",
+        "es_gru\u00f1on": "s\u00ed"
+    },
+    "Arenita": {
+        "vive_fondo_bikini": "s\u00ed",
+        "animal_marino": "no",
+        "es_ardilla": "s\u00ed",
+        "usa_casco": "s\u00ed"
+    },
+    "Don Cangrejo": {
+        "vive_fondo_bikini": "s\u00ed",
+        "animal_marino": "s\u00ed",
+        "color_amarillo": "no",
+        "es_rosa": "no",
+        "trabaja_crustaceo": "s\u00ed",
+        "es_tacano": "s\u00ed"
+    },
+    "Gary": {
+        "vive_fondo_bikini": "s\u00ed",
+        "animal_marino": "s\u00ed",
+        "color_amarillo": "no",
+        "es_rosa": "no",
+        "tiene_concha": "s\u00ed"
+    }
+}

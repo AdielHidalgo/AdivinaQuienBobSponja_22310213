@@ -1,0 +1,48 @@
+{
+    "Bob Esponja": {
+        "color": "amarillo",
+        "trabaja_en": "Crustáceo Cascarudo",
+        "especie": "esponja",
+        "personalidad": "alegre",
+        "vive": "piña"
+    },
+    "Patricio": {
+        "color": "rosa",
+        "trabaja_en": "ninguno",
+        "especie": "estrella de mar",
+        "personalidad": "torpe",
+        "vive": "roca"
+    },
+    "Calamardo": {
+        "color": "azul verdoso",
+        "trabaja_en": "Crustáceo Cascarudo",
+        "especie": "calamar",
+        "personalidad": "gruñón",
+        "vive": "tótem"
+    },
+    "Arenita": {
+        "color": "marrón",
+        "trabaja_en": "ninguno",
+        "especie": "ardilla",
+        "personalidad": "inteligente",
+        "vive": "domo de cristal"
+    },
+    "Don Cangrejo": {
+        "color": "rojo",
+        "trabaja_en": "Crustáceo Cascarudo",
+        "especie": "cangrejo",
+        "personalidad": "tacaño",
+        "vive": "ancla"
+    },
+    "plankton": {
+        "color": "si",
+        "trabaja_en": "no",
+        "especie": "no",
+        "personalidad": "si",
+        "vive": "no"
+    },
+    "Sirenoman": {
+        "vive_en_fondo_bikini": true,
+        "es el heroe de bob esponja": true
+    }
+}
