@@ -42,6 +42,96 @@ ASSETS_DIR = "assets"
 IMG_BOB = os.path.join(ASSETS_DIR, "bob.png")  # opcional
 IMG_PATRICIO = os.path.join(ASSETS_DIR, "patricio.png")
 
+# -------------------------------------------------------------------
+# IMÁGENES DE PERSONAJES (carpeta puede ser 'Imagenes' o 'imagenes')
+# -------------------------------------------------------------------
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CANDIDATE_IMG_DIRS = ["Imagenes", "imagenes"]  # probamos ambas por si cambias de SO
+
+def _find_images_dir():
+    for d in CANDIDATE_IMG_DIRS:
+        p = os.path.join(BASE_DIR, d)
+        if os.path.isdir(p):
+            return p
+    return os.path.join(BASE_DIR, CANDIDATE_IMG_DIRS[0])
+
+IMAGENES_DIR = _find_images_dir()
+
+# Mapa explícito (ajustado a tu captura de pantalla)
+IMAGE_MAP = {
+    "bob esponja": "Bob.PNG",
+    "patricio": "Patricio.PNG",
+    "calamardo": "calamardo.PNG",
+    "don cangrejo": "don_cangrejo.PNG",
+    "arenita": "arenita.PNG",
+    "plankton": "plankton.PNG",
+    # agrega más si los añades a tu árbol
+}
+
+def _norm_name(n):
+    return n.strip().lower()
+
+def _candidate_filenames(key):
+    # soporta variantes: espacios/guiones/guion_bajo y extensiones en mayúsc/minúsc
+    bases = {
+        key,
+        key.replace(" ", "_"),
+        key.replace(" ", "-"),
+    }
+    # quitar acentos/ñ por si cambias nombres
+    rep = (("á","a"),("é","e"),("í","i"),("ó","o"),("ú","u"),("ñ","n"))
+    more = set()
+    for s in list(bases):
+        t = s
+        for a,b in rep:
+            t = t.replace(a,b)
+        more.add(t)
+    bases |= more
+
+    exts = [".png",".PNG",".jpg",".JPG",".jpeg",".JPEG",".webp",".WEBP"]
+    return [b + e for b in bases for e in exts]
+
+def get_image_path_for(nombre):
+    key = _norm_name(nombre)
+    # 1) mapping explícito
+    if key in IMAGE_MAP:
+        p = os.path.join(IMAGENES_DIR, IMAGE_MAP[key])
+        if os.path.isfile(p):
+            return p
+    # 2) heurística por nombre
+    for fname in _candidate_filenames(key):
+        p = os.path.join(IMAGENES_DIR, fname)
+        if os.path.isfile(p):
+            return p
+    return None
+
+# cache de Surfaces para no recargar en cada frame
+_IMG_CACHE = {}
+
+def load_image_scaled(nombre, max_w, max_h):
+    """
+    Carga desde /Imagenes y escala manteniendo aspecto (cache por tamaño).
+    """
+    cache_key = (_norm_name(nombre), max_w, max_h)
+    if cache_key in _IMG_CACHE:
+        return _IMG_CACHE[cache_key]
+
+    path = get_image_path_for(nombre)
+    if not path:
+        return None
+    try:
+        img = pygame.image.load(path).convert_alpha()
+        w, h = img.get_size()
+        scale = min(max_w / w, max_h / h, 1.0)  # no agrandar más de lo necesario
+        new_size = (int(w * scale), int(h * scale))
+        if new_size != (w, h):
+            img = pygame.transform.smoothscale(img, new_size)
+        _IMG_CACHE[cache_key] = img
+        return img
+    except Exception as e:
+        print(f"[AVISO] No pude cargar {path}: {e}")
+        return None
+
 # --------------------------
 # Árbol inicial (base)
 # --------------------------
@@ -183,30 +273,50 @@ def dibujar_fondo():
         b.update()
         b.draw()
 
+# --------- NUEVA versión que usa imágenes reales si existen ---------
 def mostrar_personaje_visual(nombre, small=False):
-    # Dibuja un recuadro con nombre e icono generico (se puede reemplazar por imagen en assets)
-    panel = pygame.Rect(60, 260, WIDTH-120, 260 if not small else 160)
+    """
+    Dibuja tarjeta de personaje.
+    - Si existe imagen en /Imagenes (o /imagenes), la muestra.
+    - Si no, usa figuras de respaldo.
+    """
+    panel_h = 260 if not small else 160
+    panel = pygame.Rect(60, 260, WIDTH-120, panel_h)
     pygame.draw.rect(SCREEN, PANEL, panel, border_radius=12)
-    # Icono simple según personaje
-    if nombre.lower().find("bob") != -1:
-        # cuadro amarillo con cara
-        rect = pygame.Rect(90, panel.y+20, 180, 180)
-        pygame.draw.rect(SCREEN, (255,230,90), rect, border_radius=16)
-        dibujar_texto(":)", FONT_LARGE, (30,30,30), rect.centerx, rect.centery, center=True)
-    elif nombre.lower().find("patricio") != -1:
-        rect = pygame.Rect(90, panel.y+40, 160, 120)
-        pygame.draw.ellipse(SCREEN, (255,180,180), rect)
-    elif nombre.lower().find("arenita") != -1:
-        rect = pygame.Rect(90, panel.y+40, 140, 140)
-        pygame.draw.circle(SCREEN, (200,160,120), rect.center, 70)
-    elif nombre.lower().find("gary") != -1:
-        rect = pygame.Rect(90, panel.y+40, 140, 140)
-        pygame.draw.circle(SCREEN, (200,200,200), rect.center, 40)
-    else:
-        rect = pygame.Rect(90, panel.y+40, 160, 160)
-        pygame.draw.rect(SCREEN, (220,220,220), rect, border_radius=12)
-        dibujar_texto("?", FONT_LARGE, (80,80,80), rect.centerx, rect.centery, center=True)
 
+    # Área reservada para imagen a la izquierda
+    max_w = 220 if not small else 150
+    max_h = 200 if not small else 120
+    img_surface = load_image_scaled(nombre, max_w=max_w, max_h=max_h)
+
+    if img_surface:
+        img_x = 90
+        img_y = panel.y + 20
+        guide = pygame.Rect(img_x-4, img_y-4, max_w+8, max_h+8)
+        pygame.draw.rect(SCREEN, (235,235,235), guide, border_radius=12)
+        iw, ih = img_surface.get_size()
+        SCREEN.blit(img_surface, (img_x + (max_w - iw)//2, img_y + (max_h - ih)//2))
+    else:
+        # ---- fallback a tus formas existentes ----
+        if "bob" in nombre.lower():
+            rect = pygame.Rect(90, panel.y+20, 180, 180 if not small else 120)
+            pygame.draw.rect(SCREEN, (255,230,90), rect, border_radius=16)
+            dibujar_texto(":)", FONT_LARGE, (30,30,30), rect.centerx, rect.centery, center=True)
+        elif "patricio" in nombre.lower():
+            rect = pygame.Rect(90, panel.y+40, 160, 120)
+            pygame.draw.ellipse(SCREEN, (255,180,180), rect)
+        elif "arenita" in nombre.lower():
+            rect = pygame.Rect(90, panel.y+40, 140, 140)
+            pygame.draw.circle(SCREEN, (200,160,120), rect.center, 70)
+        elif "gary" in nombre.lower():
+            rect = pygame.Rect(90, panel.y+40, 140, 140)
+            pygame.draw.circle(SCREEN, (200,200,200), rect.center, 40)
+        else:
+            rect = pygame.Rect(90, panel.y+40, 160, 160)
+            pygame.draw.rect(SCREEN, (220,220,220), rect, border_radius=12)
+            dibujar_texto("?", FONT_LARGE, (80,80,80), rect.centerx, rect.centery, center=True)
+
+    # Texto a la derecha
     dibujar_texto(nombre, FONT_BIG, TEXT, panel.centerx + 40, panel.y + 40, center=False)
 
 # --------------------------
@@ -237,6 +347,30 @@ def input_text(prompt):
     return text.strip()
 
 # --------------------------
+# Pop-up de acierto con imagen grande (opcional)
+# --------------------------
+def popup_personaje(nombre, dur_ms=1100):
+    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    overlay.fill((0,0,0,130))
+    SCREEN.blit(overlay, (0,0))
+
+    img = load_image_scaled(nombre, max_w=420, max_h=320)
+    cx, cy = WIDTH//2, HEIGHT//2
+    box_w, box_h = 520, 440
+    box = pygame.Rect(cx - box_w//2, cy - box_h//2, box_w, box_h)
+    pygame.draw.rect(SCREEN, (245,245,245), box, border_radius=18)
+    dibujar_texto("¡Lo adiviné! 🎉", FONT_LARGE, TEXT, cx, box.y + 22, center=True)
+
+    if img:
+        iw, ih = img.get_size()
+        SCREEN.blit(img, (cx - iw//2, cy - ih//2 + 20))
+    else:
+        dibujar_texto(nombre, FONT_BIG, TEXT, cx, cy, center=True)
+
+    pygame.display.flip()
+    pygame.time.delay(dur_ms)
+
+# --------------------------
 # Recorrido visual del árbol (con botones)
 # --------------------------
 def recorrer_nodo(nodo):
@@ -247,7 +381,7 @@ def recorrer_nodo(nodo):
     answering = True
     result = None
     if "personaje" in nodo:
-        # Confirmación final
+        # Confirmación final (sospecha)
         while True:
             dibujar_fondo()
             dibujar_texto("¿Estás pensando en:", FONT_BIG, (255,255,255), WIDTH//2, 40, center=True)
@@ -267,7 +401,7 @@ def recorrer_nodo(nodo):
                         dibujar_texto("¡Lo adiviné! 🎉", FONT_LARGE, (255,255,255), WIDTH//2, 60, center=True)
                         mostrar_personaje_visual(nodo["personaje"], small=True)
                         pygame.display.flip()
-                        pygame.time.delay(1100)
+                        popup_personaje(nodo["personaje"])  # muestra imagen grande si existe
                         return True
                     if BTN_N.is_clicked(event.pos):
                         # No acertó, activar aprendizaje
@@ -305,12 +439,10 @@ def aprender_nodo(nodo):
     if not nombre:
         return
     # pedir pregunta que distinga el nuevo personaje del actual
-    # Si nodo es un nodo con 'personaje' actual, pedimos pregunta que sea True para el nuevo
     actual = nodo.get("personaje", "este personaje")
     prompt_q = f"Escribe una pregunta que sea VERDADERA para {nombre} pero FALSA para {actual} (Enter cuando termines):"
     nueva_preg = input_text(prompt_q)
     # preguntamos cuál respuesta corresponde al nuevo personaje (sí/no)
-    # Usaremos un diálogo simplificado: "Para <nombre>, ¿la respuesta a esa pregunta sería 'sí'?"
     dibujar_fondo()
     dibujar_texto("¿Para " + nombre + ", la respuesta a esa pregunta sería 'sí'?", FONT_BIG, (255,255,255), WIDTH//2, 60, center=True)
     pygame.display.flip()
@@ -360,13 +492,7 @@ def juego_visual():
                     # iniciar recorrido
                     correcto = recorrer_nodo(arbol)
                     if not correcto:
-                        # si no supo: la función recorrer_nodo devolvió False (no acertó en personaje)
-                        # localizar el lugar donde falló para aprender: recorrer de nuevo hasta nodo personaje y preguntar
-                        # Para simplificar, vamos a permitir al usuario enseñar en la raíz de donde falló
-                        # Recorremos para encontrar el primer nodo con personaje donde falló por la última elección:
-                        # implementamos una versión: al fallar, se lanza aprendizaje en la rama donde el confirmación fue negativa.
-                        # Para eso, abrimos una ventana de texto preguntando el nombre y pregunta, usando aprender_nodo.
-                        # buscar el nodo de confirmación negativo no es trivial desde aquí; en la práctica, se pide al usuario la rama.
+                        # si no supo: aprendizaje simple
                         dibujar_fondo()
                         dibujar_texto("No lo adiviné. Pulsa 'Enter' para enseñarme (o Esc para cancelar).", FONT_BIG, (255,255,255), WIDTH//2, 60, center=True)
                         pygame.display.flip()
@@ -377,27 +503,17 @@ def juego_visual():
                                     pygame.quit(); exit()
                                 if ev.type == pygame.KEYDOWN:
                                     if ev.key == pygame.K_RETURN:
-                                        # Enseñar: pedimos que el usuario escriba nombre y pregunta; buscaremos un nodo de personaje para reemplazar
-                                        # Búsqueda: mostrar lista de personajes en árbol y pedir cuál fue el que NO fue adivinado.
-                                        # Para mantener simple interfaz, tenemos input_text para nombre y pregunta; guardamos en raíz de arbol["si"] por ejemplo
-                                        # Mejor: pedir nombre y pregunta y agregar como nueva rama bajo la raíz->no si la raíz no es personaje.
                                         nombre = input_text("Nombre del personaje que querías (Enter):")
                                         if not nombre:
                                             waiting = False; break
                                         pregunta_nueva = input_text(f"Pregunta que distingue {nombre} (Enter):")
-                                        # Insertamos la nueva pregunta en la rama 'no' si existe; si no, en la rama 'si'
-                                        target = arbol["si"] if "si" in arbol else arbol
-                                        # si target ya es personaje, hacemos el reemplazo allí; si no, lo colocamos en 'no'
-                                        # Para evitar lógica compleja aquí, reemplazamos la rama 'no' con la nueva pregunta
+                                        # Inserción rápida en la rama 'no' de la raíz
                                         if "no" in arbol and isinstance(arbol["no"], dict):
-                                            # Reemplazar arbol["no"] por la nueva pregunta en forma simple:
                                             arbol_no = arbol["no"]
-                                            # Construir nuevo nodo simple
                                             newnode = {"pregunta": pregunta_nueva, "si": {"personaje": nombre}, "no": arbol_no}
                                             arbol["no"] = newnode
                                         else:
-                                            # fallback: añadir como nueva subpregunta en raíz 'si'
-                                            arbol["si"] = {"pregunta": pregunta_nueva, "si": {"personaje": nombre}, "no": arbol["si"]}
+                                            arbol["si"] = {"pregunta": pregunta_nueva, "si": {"personaje": nombre}, "no": arbol.get("si", {"personaje":"Calamardo"})}
                                         guardar_arbol(arbol)
                                         dibujar_fondo()
                                         dibujar_texto("¡He aprendido! Reinicia el juego para probar.", FONT_BIG, (255,255,255), WIDTH//2, 60, center=True)
@@ -406,7 +522,6 @@ def juego_visual():
                                         waiting = False
                                     if ev.key == pygame.K_ESCAPE:
                                         waiting = False
-                        # terminado flujo de enseñanza simple
         CLOCK.tick(FPS)
 
     pygame.quit()
